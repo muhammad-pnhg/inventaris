@@ -11,31 +11,36 @@ export default function PrintButton() {
   }, [orientation]);
 
   return (
-    <div className="print-actions">
-      <div className="orientation-selector">
-        <span>Ukuran A4:</span>
-        <button
-          type="button"
-          className={orientation === "portrait" ? "opt-btn active" : "opt-btn"}
-          onClick={() => setOrientation("portrait")}
-        >
-          📄 Tegak (Portrait)
-        </button>
-        <button
-          type="button"
-          className={orientation === "landscape" ? "opt-btn active" : "opt-btn"}
-          onClick={() => setOrientation("landscape")}
-        >
-          📜 Mendatar (Landscape)
-        </button>
+    <div className="print-header-wrapper">
+      <div className="print-hint-banner">
+        💡 <strong>Petunjuk Cetak / Download PDF:</strong> Tinjau pratinjau laporan di bawah ini. Untuk menyimpan sebagai file PDF, klik tombol <strong>"🖨️ Cetak / Download PDF"</strong> lalu ganti tujuan printer menjadi <strong>"Simpan sebagai PDF"</strong>.
       </div>
-      <div className="main-actions">
-        <button type="button" className="btn-print" onClick={() => window.print()}>
-          Cetak / Simpan PDF
-        </button>
-        <button type="button" className="btn-close" onClick={() => window.close()}>
-          Tutup
-        </button>
+      <div className="print-actions">
+        <div className="orientation-selector">
+          <span>Orientasi Kertas:</span>
+          <button
+            type="button"
+            className={orientation === "portrait" ? "opt-btn active" : "opt-btn"}
+            onClick={() => setOrientation("portrait")}
+          >
+            📄 Portrait (Tegak)
+          </button>
+          <button
+            type="button"
+            className={orientation === "landscape" ? "opt-btn active" : "opt-btn"}
+            onClick={() => setOrientation("landscape")}
+          >
+            📜 Landscape (Mendatar)
+          </button>
+        </div>
+        <div className="main-actions">
+          <button type="button" className="btn-print" onClick={() => window.print()}>
+            🖨️ Cetak / Download PDF
+          </button>
+          <button type="button" className="btn-close" onClick={() => window.close()}>
+            ✖ Tutup
+          </button>
+        </div>
       </div>
     </div>
   );

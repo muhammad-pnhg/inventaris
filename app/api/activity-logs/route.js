@@ -1,4 +1,5 @@
 import { fail, ok } from "../../../lib/api-response";
+import { formatDate } from "../../../lib/reports";
 import { getSupabaseAdmin } from "../../../lib/supabase-admin";
 
 export async function GET() {
@@ -17,7 +18,7 @@ export async function GET() {
       role: log.role,
       activity: log.activity,
       note: log.description,
-      time: new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(new Date(log.created_at)),
+      time: formatDate(log.created_at, true),
     })));
   } catch (error) {
     return fail(error);

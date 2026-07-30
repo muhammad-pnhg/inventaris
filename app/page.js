@@ -166,8 +166,15 @@ const indonesianWeekdays = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 
 function formatDateInput(value) {
   if (!value) return "";
-  const [year, month, day] = value.split("-");
-  return `${day}/${month}/${year}`;
+  const str = String(value).trim();
+  if (str.includes("/")) return str;
+  const datePart = str.split("T")[0];
+  const parts = datePart.split("-");
+  if (parts.length === 3 && parts[0].length === 4) {
+    const [year, month, day] = parts;
+    return `${day}/${month}/${year}`;
+  }
+  return str;
 }
 
 function toDateInputValue(date) {
@@ -1217,6 +1224,7 @@ function ReportsPage() {
     { key: "peminjaman", title: "Laporan peminjaman" },
     { key: "pengembalian", title: "Laporan pengembalian" },
     { key: "barang-rusak", title: "Laporan barang rusak" },
+    { key: "riwayat", title: "Laporan riwayat aktivitas" },
   ];
   const handleReport = (report, type) => {
     setReportMessage(`${report.title} berhasil disiapkan untuk ${type}.`);

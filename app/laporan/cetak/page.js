@@ -45,7 +45,7 @@ export default async function PrintReportPage({ searchParams }) {
           </div>
           <div>
             <span>Tanggal Cetak</span>
-            <strong>{formatDate(printedAt.toISOString())}</strong>
+            <strong>{formatDate(printedAt)}</strong>
           </div>
           <div>
             <span>Jumlah Data</span>
@@ -65,7 +65,7 @@ export default async function PrintReportPage({ searchParams }) {
                 <td className="number-cell">{rowIndex + 1}</td>
                 {row.map((cell, cellIndex) => {
                   const headerName = report.headers[cellIndex] || "";
-                  const isCenter = ["Kode Barang", "Jumlah", "Jumlah Kembali", "Kondisi", "Status", "Tanggal Masuk", "Tanggal Pinjam", "Tanggal Kembali"].includes(headerName);
+                  const isCenter = ["Kode Barang", "Jumlah", "Jumlah Kembali", "Kondisi", "Status", "Tanggal Masuk", "Tanggal Pinjam", "Tanggal Kembali", "Waktu"].includes(headerName);
                   return (
                     <td key={`${rowIndex}-${cellIndex}`} className={isCenter ? "text-center" : ""}>
                       {cell}
@@ -85,7 +85,7 @@ export default async function PrintReportPage({ searchParams }) {
             <strong>________________________</strong>
           </div>
           <div className="signature-block">
-            <p>{settings.schoolCity || "Tegalpingen"}, {formatDate(printedAt.toISOString())}</p>
+            <p>{settings.schoolCity || "Tegalpingen"}, {formatDate(printedAt)}</p>
             <p>Admin Inventaris</p>
             <strong>________________________</strong>
           </div>

@@ -9,18 +9,33 @@ body {
   padding: 24px;
 }
 
+.print-header-wrapper {
+  max-width: 820px;
+  margin: 0 auto 18px;
+  transition: max-width 0.2s ease;
+}
+
+body.orientation-landscape .print-header-wrapper {
+  max-width: 1060px;
+}
+
+.print-hint-banner {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin-bottom: 14px;
+  line-height: 1.5;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
 .print-actions {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  margin: 0 auto 18px;
-  max-width: 820px;
-  transition: max-width 0.2s ease;
-}
-
-body.orientation-landscape .print-actions {
-  max-width: 1060px;
 }
 
 .orientation-selector {
@@ -287,14 +302,17 @@ tbody tr:nth-child(even) {
 
 .signature-area {
   margin-top: 46px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 80px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 40px;
   text-align: center;
   break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .signature-block {
+  flex: 1;
   min-height: 128px;
 }
 
@@ -312,12 +330,12 @@ tbody tr:nth-child(even) {
 
 @page {
   size: A4 portrait;
-  margin: 12mm 15mm;
+  margin: 0;
 }
 
 @page landscape-page {
   size: A4 landscape;
-  margin: 12mm 15mm;
+  margin: 0;
 }
 
 body.orientation-landscape {
@@ -325,14 +343,24 @@ body.orientation-landscape {
 }
 
 @media print {
-  body {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html, body {
     background: #fff;
+    margin: 0;
+    padding: 0;
   }
 
   .print-page {
     padding: 0;
+    margin: 0;
   }
 
+  .print-header-wrapper,
+  .print-hint-banner,
   .print-actions {
     display: none !important;
   }
@@ -341,8 +369,42 @@ body.orientation-landscape {
     max-width: none !important;
     min-height: 0 !important;
     border: 0 !important;
-    padding: 0 !important;
+    padding: 8mm 12mm !important;
     box-shadow: none !important;
+  }
+
+  .letterhead {
+    margin-bottom: 12px !important;
+    padding-bottom: 10px !important;
+  }
+
+  .report-title {
+    margin: 14px 0 12px !important;
+  }
+
+  .meta-box {
+    margin-bottom: 12px !important;
+  }
+
+  .signature-area {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: flex-start !important;
+    gap: 40px !important;
+    margin-top: 24px !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .signature-block {
+    flex: 1 !important;
+    width: 45% !important;
+    min-height: 90px !important;
+  }
+
+  .signature-block strong {
+    margin-top: 48px !important;
   }
 
   table {
@@ -382,8 +444,7 @@ body.orientation-landscape {
     height: 58px;
   }
 
-  .meta-box,
-  .signature-area {
+  .meta-box {
     grid-template-columns: 1fr;
   }
 }
