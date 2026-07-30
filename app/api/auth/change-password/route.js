@@ -38,7 +38,7 @@ export async function POST(request) {
       return fail("Kolom password_hash belum ada. Jalankan database/admin-password.sql di Supabase SQL Editor.", 500);
     }
     if (error || !user) return fail("Akun admin tidak ditemukan.", 404);
-    if (!user.password_hash) return fail("Password admin belum disetel di database.", 403);
+    if (!user.password_hash) return fail("Password admin belum disetel.", 403);
 
     const currentValid = await bcrypt.compare(currentPassword, user.password_hash);
     if (!currentValid) return fail("Password lama salah.", 401);

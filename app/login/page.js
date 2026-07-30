@@ -1,7 +1,7 @@
 import { LoginPanel } from "../page";
 
 export const metadata = {
-  title: "Login | Inventaris Lab Komputer MI Ya Bakii Kuripan Kidul",
+  title: "Login | Inventaris Barang SD N 02 Tegalpingen",
 };
 
 export default function LoginPage() {

@@ -121,8 +121,10 @@ insert into app_users (name, username, role, status) values
 on conflict (username) do nothing;
 
 insert into app_settings (key, value) values
-  ('school_name', 'MI Ya Bakii Kuripan Kidul'),
-  ('app_name', 'Sistem Informasi Inventaris Laboratorium Komputer')
+  ('school_name', 'SD N 02 Tegalpingen'),
+  ('app_name', 'Sistem Informasi Inventaris Barang'),
+  ('school_address', 'Tegalpingen, Kecamatan Pengadegan, Kabupaten Purbalingga'),
+  ('school_city', 'Tegalpingen')
 on conflict (key) do nothing;
 
 insert into categories (name) values

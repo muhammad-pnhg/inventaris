@@ -1,7 +1,7 @@
 import { fail, ok } from "../../../lib/api-response";
 import { writeActivityLog } from "../../../lib/activity-log";
 import { getSupabaseAdmin } from "../../../lib/supabase-admin";
-import { assertEnoughStock } from "../../../lib/stock";
+import { adjustItemQuantity, assertEnoughStock } from "../../../lib/stock";
 
 export async function GET() {
   try {
@@ -33,14 +33,15 @@ export async function POST(request) {
   try {
     const body = await request.json();
     const supabase = getSupabaseAdmin();
-    await assertEnoughStock(supabase, body.itemId, body.quantity);
+    const quantity = Number(body.quantity ?? 1);
+    await assertEnoughStock(supabase, body.itemId, quantity);
     const { data, error } = await supabase
       .from("loans")
       .insert({
         borrower_name: body.borrowerName,
         borrower_phone: body.borrowerPhone,
         item_id: body.itemId,
-        quantity: Number(body.quantity ?? 1),
+        quantity,
         loan_date: body.loanDate || new Date().toISOString().slice(0, 10),
         expected_return_date: body.expectedReturnDate || null,
         purpose: body.purpose,
@@ -50,7 +51,8 @@ export async function POST(request) {
       .single();
 
     if (error) throw error;
-    await writeActivityLog(supabase, "Menambah peminjaman", `${body.borrowerName} meminjam ${body.quantity ?? 1} barang`);
+    await adjustItemQuantity(supabase, body.itemId, -quantity);
+    await writeActivityLog(supabase, "Menambah peminjaman", `${body.borrowerName} meminjam ${quantity} barang`);
     return ok(data, { status: 201 });
   } catch (error) {
     return fail(error, 400);

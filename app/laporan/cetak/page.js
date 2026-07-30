@@ -25,18 +25,18 @@ export default async function PrintReportPage({ searchParams }) {
       <section className="report-sheet">
         <header className="letterhead">
           <div className="report-heading">
-            <img src="/logo-ya-bakii.png" alt="Logo MI Ya Bakii Kuripan Kidul" />
+            <img src="/logo-ya-bakii.png" alt={`Logo ${settings.schoolName}`} />
             <div>
               <p>Kementerian Agama Republik Indonesia</p>
               <h1>{settings.schoolName}</h1>
               <h2>{settings.appName}</h2>
-              <span>Kuripan Kidul, Kecamatan Kesugihan, Kabupaten Cilacap</span>
+              <span>{settings.schoolAddress || "Tegalpingen, Kecamatan Pengadegan, Kabupaten Purbalingga"}</span>
             </div>
           </div>
         </header>
         <section className="report-title">
           <h3>{reportTitles[type]}</h3>
-          <p>Dokumen laporan inventaris laboratorium komputer</p>
+          <p>Dokumen laporan inventaris Barang Sekolah</p>
         </section>
         <section className="meta-box" aria-label="Informasi laporan">
           <div>
@@ -63,7 +63,15 @@ export default async function PrintReportPage({ searchParams }) {
             {report.rows.length ? report.rows.map((row, rowIndex) => (
               <tr key={rowIndex}>
                 <td className="number-cell">{rowIndex + 1}</td>
-                {row.map((cell, cellIndex) => <td key={`${rowIndex}-${cellIndex}`}>{cell}</td>)}
+                {row.map((cell, cellIndex) => {
+                  const headerName = report.headers[cellIndex] || "";
+                  const isCenter = ["Kode Barang", "Jumlah", "Jumlah Kembali", "Kondisi", "Status", "Tanggal Masuk", "Tanggal Pinjam", "Tanggal Kembali"].includes(headerName);
+                  return (
+                    <td key={`${rowIndex}-${cellIndex}`} className={isCenter ? "text-center" : ""}>
+                      {cell}
+                    </td>
+                  );
+                })}
               </tr>
             )) : (
               <tr><td colSpan={report.headers.length + 1} className="empty-row">Tidak ada data pada periode ini.</td></tr>
@@ -73,11 +81,11 @@ export default async function PrintReportPage({ searchParams }) {
         <footer className="signature-area">
           <div className="signature-block">
             <p>Mengetahui,</p>
-            <p>Kepala Madrasah</p>
+            <p>Kepala Sekolah</p>
             <strong>________________________</strong>
           </div>
           <div className="signature-block">
-            <p>Kuripan Kidul, {formatDate(printedAt.toISOString())}</p>
+            <p>{settings.schoolCity || "Tegalpingen"}, {formatDate(printedAt.toISOString())}</p>
             <p>Admin Inventaris</p>
             <strong>________________________</strong>
           </div>

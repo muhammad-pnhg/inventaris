@@ -271,6 +271,18 @@ function StatusBadge({ value }) {
   return <Badge tone={tone}>{value}</Badge>;
 }
 
+function SuccessToast({ message, onClose }) {
+  if (!message) return null;
+
+  return (
+    <div className="success-toast" role="status" aria-live="polite">
+      <CheckCircle2 size={18} />
+      <span>{message}</span>
+      <button type="button" onClick={onClose} aria-label="Tutup notifikasi">×</button>
+    </div>
+  );
+}
+
 export function LoginPanel({ onLogin }) {
   const router = useRouter();
   const [settings, setSettings] = useState(defaultSettings);
@@ -317,7 +329,7 @@ export function LoginPanel({ onLogin }) {
     <section className="login-page">
       <div className="login-brand">
         <div className="school-logo">
-          <img src="/logo-ya-bakii.png" alt="Logo MI Ya Bakii Kuripan Kidul" />
+          <img src="/logo-ya-bakii.png" alt="Logo SD N 02 Tegalpingen" />
         </div>
         <h1>{settings.appName}</h1>
         <p>{settings.schoolName}</p>
@@ -394,14 +406,14 @@ function Dashboard() {
   }, []);
 
   const dashboardStats = dashboardData?.stats;
-  const dashboardCategoryChart = dashboardData?.categoryChart?.length ? dashboardData.categoryChart : categoryChart;
-  const dashboardLoanTrend = dashboardData?.loanTrend?.length ? dashboardData.loanTrend : loanTrend;
+  const dashboardCategoryChart = dashboardData?.categoryChart ?? [];
+  const dashboardLoanTrend = dashboardData?.loanTrend ?? [];
 
   const stats = [
-    { label: "Total Barang", value: String(dashboardStats?.totalItems ?? 131), icon: Boxes, tone: "dark" },
-    { label: "Barang Baik", value: String(dashboardStats?.goodItems ?? 112), icon: CheckCircle2, tone: "green" },
-    { label: "Barang Rusak", value: String(dashboardStats?.damagedItems ?? 19), icon: Wrench, tone: "amber" },
-    { label: "Total Peminjaman", value: String(dashboardStats?.totalLoans ?? 43), icon: ClipboardList, tone: "blue" },
+    { label: "Total Barang", value: String(dashboardStats?.totalItems ?? 0), icon: Boxes, tone: "dark" },
+    { label: "Barang Baik", value: String(dashboardStats?.goodItems ?? 0), icon: CheckCircle2, tone: "green" },
+    { label: "Barang Rusak", value: String(dashboardStats?.damagedItems ?? 0), icon: Wrench, tone: "amber" },
+    { label: "Total Peminjaman", value: String(dashboardStats?.totalLoans ?? 0), icon: ClipboardList, tone: "blue" },
   ];
 
   return (
@@ -430,7 +442,7 @@ function Dashboard() {
                   <XAxis dataKey="name" tickLine={false} axisLine={false} />
                   <YAxis tickLine={false} axisLine={false} />
                   <Tooltip />
-                  <Bar dataKey="total" fill="#14532d" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="total" fill="#991b1b" radius={[6, 6, 0, 0]} />
                 </BarChart>
             )}
           </ChartFrame>
@@ -444,7 +456,7 @@ function Dashboard() {
                 <XAxis dataKey="month" tickLine={false} axisLine={false} />
                 <YAxis tickLine={false} axisLine={false} />
                 <Tooltip />
-                <Line type="monotone" dataKey="total" stroke="#166534" strokeWidth={3} dot={{ r: 4 }} />
+                <Line type="monotone" dataKey="total" stroke="#dc2626" strokeWidth={3} dot={{ r: 4 }} />
               </LineChart>
             )}
           </ChartFrame>
@@ -460,7 +472,8 @@ function ItemTable() {
   const [category, setCategory] = useState("");
   const [condition, setCondition] = useState("");
   const [remoteItems, setRemoteItems] = useState(null);
-  const [localItems, setLocalItems] = useState(items);
+  const [localItems, setLocalItems] = useState([]);
+  const [roomOptions, setRoomOptions] = useState([]);
   const [formMode, setFormMode] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
   const [detailItem, setDetailItem] = useState(null);
@@ -468,16 +481,22 @@ function ItemTable() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/items")
-      .then((response) => (response.ok ? response.json() : Promise.reject()))
-      .then((payload) => {
+    Promise.all([
+      fetch("/api/items").then((response) => (response.ok ? response.json() : Promise.reject(new Error("Data barang gagal dimuat.")))),
+      fetch("/api/rooms").then((response) => (response.ok ? response.json() : Promise.reject(new Error("Data ruangan gagal dimuat.")))),
+    ])
+      .then(([itemsPayload, roomsPayload]) => {
         if (active) {
-          setRemoteItems(payload.data);
-          setLocalItems(payload.data?.length ? payload.data : items);
+          setRemoteItems(itemsPayload.data);
+          setLocalItems(itemsPayload.data ?? []);
+          setRoomOptions(roomsPayload.data ?? []);
         }
       })
-      .catch(() => {
-        if (active) setRemoteItems(null);
+      .catch((error) => {
+        if (active) {
+          setRemoteItems(null);
+          setItemMessage(error.message);
+        }
       });
     return () => {
       active = false;
@@ -548,15 +567,15 @@ function ItemTable() {
           ? current.map((item) => (item.id === selectedItem.id || item.code === selectedItem.code ? savedItem : item))
           : [savedItem, ...current]
       ));
-      setItemMessage(isEdit ? "Data barang berhasil diperbarui di database." : "Data barang berhasil disimpan ke database.");
+      setItemMessage(isEdit ? "Data barang berhasil diperbarui." : "Data barang berhasil disimpan.");
       closePanels();
-    } catch {
-      setItemMessage("Data belum tersimpan. Periksa koneksi Supabase dan isi .env.local dengan key asli.");
+    } catch (error) {
+      setItemMessage(error.message || "Data belum tersimpan. Periksa koneksi Supabase dan isi .env.local dengan key asli.");
     }
   };
 
   const deleteItem = async (item) => {
-    const confirmed = window.confirm(`Hapus ${item.code} - ${item.name}? Barang yang sudah punya riwayat peminjaman tidak dapat dihapus.`);
+    const confirmed = window.confirm(`Hapus ${item.code} - ${item.name}? Jika barang memiliki riwayat, sistem akan meminta konfirmasi hapus permanen.`);
     if (!confirmed) return;
 
     setItemMessage("");
@@ -565,11 +584,24 @@ function ItemTable() {
 
       const response = await fetch(`/api/items/${item.id}`, { method: "DELETE" });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Data barang gagal dihapus.");
+
+      if (response.status === 409) {
+        const forceConfirmed = window.confirm(`${result.error}\n\nTetap hapus permanen barang ini beserta seluruh riwayat terkait?`);
+        if (!forceConfirmed) {
+          setItemMessage("Penghapusan dibatalkan. Untuk barang yang sudah punya riwayat, gunakan status Tidak Aktif agar arsip tetap aman.");
+          return;
+        }
+
+        const forceResponse = await fetch(`/api/items/${item.id}?force=true`, { method: "DELETE" });
+        const forceResult = await forceResponse.json();
+        if (!forceResponse.ok) throw new Error(forceResult.error || "Data barang gagal dihapus paksa.");
+      } else if (!response.ok) {
+        throw new Error(result.error || "Data barang gagal dihapus.");
+      }
 
       setLocalItems((current) => current.filter((currentItem) => currentItem.id !== item.id));
       if (selectedItem?.id === item.id || detailItem?.id === item.id) closePanels();
-      setItemMessage("Data barang berhasil dihapus dari database.");
+      setItemMessage("Data barang berhasil dihapus.");
     } catch (error) {
       setItemMessage(error.message);
     }
@@ -601,7 +633,7 @@ function ItemTable() {
           {detailItem.description ? <p className="detail-note">{detailItem.description}</p> : null}
         </div>
       ) : null}
-      {formMode ? <ItemForm mode={formMode} initialItem={selectedItem} onCancel={closePanels} onSave={saveItem} /> : null}
+      {formMode ? <ItemForm mode={formMode} initialItem={selectedItem} roomOptions={roomOptions} onCancel={closePanels} onSave={saveItem} /> : null}
       <div className="panel">
         <SearchFilter
           search={search}
@@ -650,12 +682,13 @@ function ItemTable() {
   );
 }
 
-function ItemForm({ mode = "create", initialItem, onCancel, onSave }) {
+function ItemForm({ mode = "create", initialItem, roomOptions = rooms, onCancel, onSave }) {
+  const initialRoom = initialItem?.room && initialItem.room !== "-" ? initialItem.room : "";
   const [form, setForm] = useState(() => ({
     code: initialItem?.code ?? "",
     name: initialItem?.name ?? "",
     category: initialItem?.category ?? "Komputer",
-    room: initialItem?.room ?? "Lab Komputer 1",
+    room: initialRoom,
     qty: initialItem?.qty ?? 1,
     condition: initialItem?.condition ?? "Baik",
     status: initialItem?.status ?? "Tersedia",
@@ -664,11 +697,12 @@ function ItemForm({ mode = "create", initialItem, onCancel, onSave }) {
   }));
 
   useEffect(() => {
+    const nextRoom = initialItem?.room && initialItem.room !== "-" ? initialItem.room : "";
     setForm({
       code: initialItem?.code ?? "",
       name: initialItem?.name ?? "",
       category: initialItem?.category ?? "Komputer",
-      room: initialItem?.room ?? "Lab Komputer 1",
+      room: nextRoom,
       qty: initialItem?.qty ?? 1,
       condition: initialItem?.condition ?? "Baik",
       status: initialItem?.status ?? "Tersedia",
@@ -690,7 +724,7 @@ function ItemForm({ mode = "create", initialItem, onCancel, onSave }) {
         <label>Kode barang<input required value={form.code} onChange={(event) => updateField("code", event.target.value)} placeholder="LAB-PC-001" /></label>
         <label>Nama barang<input required value={form.name} onChange={(event) => updateField("name", event.target.value)} placeholder="Nama barang" /></label>
         <label>Kategori<select value={form.category} onChange={(event) => updateField("category", event.target.value)}>{categories.map((option) => <option key={option}>{option}</option>)}</select></label>
-        <label>Ruangan<select value={form.room} onChange={(event) => updateField("room", event.target.value)}>{rooms.map((room) => <option key={room.name}>{room.name}</option>)}</select></label>
+        <label>Ruangan<select value={form.room} onChange={(event) => updateField("room", event.target.value)}><option value="">Belum ditentukan</option>{roomOptions.map((room) => <option key={room.id ?? room.name} value={room.name}>{room.name}</option>)}</select></label>
         <label>Jumlah<input required value={form.qty} onChange={(event) => updateField("qty", event.target.value)} min="0" type="number" /></label>
         <label>Kondisi<select value={form.condition} onChange={(event) => updateField("condition", event.target.value)}>{conditions.map((option) => <option key={option}>{option}</option>)}</select></label>
         <label>Status<select value={form.status} onChange={(event) => updateField("status", event.target.value)}><option>Tersedia</option><option>Digunakan</option><option>Perawatan</option><option>Tidak Aktif</option></select></label>
@@ -706,7 +740,7 @@ function ItemForm({ mode = "create", initialItem, onCancel, onSave }) {
 }
 
 function RoomPage() {
-  const [roomRows, setRoomRows] = useState(rooms.map((room) => ({ ...room })));
+  const [roomRows, setRoomRows] = useState([]);
   const [message, setMessage] = useState("");
 
   const loadRooms = async () => {
@@ -730,7 +764,7 @@ function RoomPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: row[0],
-        personInCharge: row[2] || "Administrator",
+        personInCharge: row[1] || "Administrator",
       }),
     });
     const result = await response.json();
@@ -744,7 +778,7 @@ function RoomPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: row[0],
-        personInCharge: row[2] || "Administrator",
+        personInCharge: row[1] || "Administrator",
       }),
     });
     const result = await response.json();
@@ -767,6 +801,7 @@ function RoomPage() {
         subtitle="Daftar ruangan laboratorium dan penanggung jawab."
         action="Tambah Ruangan"
         headers={["Nama Ruangan", "Jumlah Barang", "Penanggung Jawab", "Aksi"]}
+        formHeaders={["Nama Ruangan", "Penanggung Jawab"]}
         rows={roomRows.map((room) => [room.name, room.total, room.pic])}
         records={roomRows}
         onCreateRow={saveRoomToDatabase}
@@ -781,14 +816,15 @@ function LoanPage() {
   const today = new Date().toISOString().slice(0, 10);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
-  const [loanRows, setLoanRows] = useState(loans);
-  const [itemOptions, setItemOptions] = useState(items);
+  const [loanRows, setLoanRows] = useState([]);
+  const [itemOptions, setItemOptions] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editingLoan, setEditingLoan] = useState(null);
   const [detailLoan, setDetailLoan] = useState(null);
   const [returnLoan, setReturnLoan] = useState(null);
   const [selectedStock, setSelectedStock] = useState(null);
   const [message, setMessage] = useState("");
+  const [notification, setNotification] = useState("");
   const [form, setForm] = useState({
     borrowerName: "",
     borrowerPhone: "",
@@ -815,10 +851,12 @@ function LoanPage() {
       const response = await fetch("/api/items");
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Data barang gagal dimuat.");
-      setItemOptions(result.data);
-      if (result.data[0]) setForm((current) => ({ ...current, itemId: current.itemId || result.data[0].id }));
+      const list = result.data && result.data.length > 0 ? result.data : items;
+      setItemOptions(list);
+      if (list[0]) setForm((current) => ({ ...current, itemId: current.itemId || list[0].id || list[0].code }));
     } catch (error) {
-      setMessage(error.message);
+      setItemOptions(items);
+      if (items[0]) setForm((current) => ({ ...current, itemId: current.itemId || items[0].code }));
     }
   };
 
@@ -843,7 +881,6 @@ function LoanPage() {
       setSelectedStock(result.data);
     } catch (error) {
       setSelectedStock(null);
-      setMessage(error.message);
     }
   };
 
@@ -854,7 +891,8 @@ function LoanPage() {
   const resetForm = () => {
     setEditingLoan(null);
     setShowForm(false);
-    setForm({ borrowerName: "", borrowerPhone: "", itemId: itemOptions[0]?.id ?? "", quantity: 1, loanDate: today, expectedReturnDate: "", purpose: "" });
+    const defaultId = itemOptions[0]?.id || itemOptions[0]?.code || "";
+    setForm({ borrowerName: "", borrowerPhone: "", itemId: defaultId, quantity: 1, loanDate: today, expectedReturnDate: "", purpose: "" });
   };
 
   const openCreateLoan = () => {
@@ -862,7 +900,9 @@ function LoanPage() {
     setDetailLoan(null);
     setReturnLoan(null);
     setEditingLoan(null);
-    setForm({ borrowerName: "", borrowerPhone: "", itemId: itemOptions[0]?.id ?? "", quantity: 1, loanDate: today, expectedReturnDate: "", purpose: "" });
+    loadItems();
+    const defaultId = itemOptions[0]?.id || itemOptions[0]?.code || "";
+    setForm({ borrowerName: "", borrowerPhone: "", itemId: defaultId, quantity: 1, loanDate: today, expectedReturnDate: "", purpose: "" });
     setShowForm(true);
   };
 
@@ -902,7 +942,7 @@ function LoanPage() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Peminjaman gagal disimpan.");
-      setMessage(editingLoan ? "Peminjaman berhasil diperbarui." : "Peminjaman berhasil disimpan ke database.");
+      setMessage(editingLoan ? "Peminjaman berhasil diperbarui." : "Peminjaman berhasil disimpan.");
       resetForm();
       await loadLoans();
     } catch (error) {
@@ -965,6 +1005,7 @@ function LoanPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Pengembalian gagal diproses.");
       setMessage("Pengembalian berhasil diproses.");
+      setNotification(`Pengembalian ${returnLoan.loan.item} dari ${returnLoan.loan.borrower} berhasil diproses.`);
       setReturnLoan(null);
       await loadLoans();
     } catch (error) {
@@ -979,6 +1020,7 @@ function LoanPage() {
 
   return (
     <div className="page-stack">
+      <SuccessToast message={notification} onClose={() => setNotification("")} />
       <div className="panel">
         <SectionTitle
           title="Peminjaman Barang"
@@ -993,7 +1035,17 @@ function LoanPage() {
             </div>
             <label>Nama peminjam<input required value={form.borrowerName} onChange={(event) => updateForm("borrowerName", event.target.value)} placeholder="Nama lengkap peminjam" /></label>
             <label>Nomor HP<input value={form.borrowerPhone} onChange={(event) => updateForm("borrowerPhone", event.target.value)} placeholder="08xxxxxxxxxx" /></label>
-            <label className="span-2">Pilih barang<select required value={form.itemId} onChange={(event) => updateForm("itemId", event.target.value)}>{itemOptions.map((item) => <option key={item.id} value={item.id}>{item.code} - {item.name}</option>)}</select></label>
+            <label className="span-2">
+              Pilih barang
+              <select required value={form.itemId} onChange={(event) => updateForm("itemId", event.target.value)}>
+                <option value="">-- Pilih Barang --</option>
+                {itemOptions.map((item) => (
+                  <option key={item.id || item.code} value={item.id || item.code}>
+                    {item.code} - {item.name} {item.room ? `(${item.room})` : ""} (Stok: {item.qty ?? "-"})
+                  </option>
+                ))}
+              </select>
+            </label>
             {selectedStock ? (
               <div className="stock-info span-2">
                 <span>Total: <strong>{selectedStock.total}</strong></span>
@@ -1088,6 +1140,7 @@ function LoanPage() {
 function ReturnPage() {
   const [activeLoans, setActiveLoans] = useState([]);
   const [message, setMessage] = useState("");
+  const [notification, setNotification] = useState("");
   const [form, setForm] = useState({ loanId: "", returnCondition: "Baik", returnedQuantity: 1, notes: "" });
 
   const loadActiveLoans = async () => {
@@ -1127,6 +1180,7 @@ function ReturnPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Pengembalian gagal disimpan.");
       setMessage("Pengembalian berhasil disimpan dan status peminjaman diperbarui.");
+      setNotification(`Pengembalian ${selectedLoan?.item ?? "barang"} dari ${selectedLoan?.borrower ?? "peminjam"} berhasil disimpan.`);
       setForm({ loanId: "", returnCondition: "Baik", returnedQuantity: 1, notes: "" });
       await loadActiveLoans();
     } catch (error) {
@@ -1135,19 +1189,22 @@ function ReturnPage() {
   };
 
   return (
-    <div className="panel">
-      <SectionTitle title="Pengembalian Barang" subtitle="Catat kondisi dan jumlah barang yang kembali." />
-      {message ? <div className={`notice-panel ${message.includes("gagal") ? "error-notice" : ""}`}>{message}</div> : null}
-      <form className="form-grid" onSubmit={saveReturn}>
-        <label className="span-2">Pilih data peminjaman<select required value={form.loanId} onChange={(event) => updateReturnForm("loanId", event.target.value)}>{activeLoans.map((loan) => <option key={loan.id} value={loan.id}>{loan.borrower} - {loan.item}</option>)}</select></label>
-        <label>Kondisi saat kembali<select value={form.returnCondition} onChange={(event) => updateReturnForm("returnCondition", event.target.value)}><option>Baik</option><option>Rusak Ringan</option><option>Rusak Berat</option></select></label>
-        <label>Jumlah dikembalikan<input required type="number" min="1" max={selectedLoan?.qty ?? undefined} value={form.returnedQuantity} onChange={(event) => updateReturnForm("returnedQuantity", event.target.value)} /></label>
-        <label className="span-2">Keterangan<textarea value={form.notes} onChange={(event) => updateReturnForm("notes", event.target.value)} placeholder="Catatan pengembalian" /></label>
-        <div className="form-actions span-2">
-          <button type="button" className="secondary-action" onClick={loadActiveLoans}>Refresh</button>
-          <button type="submit" className="primary-action" disabled={!form.loanId}>Simpan Pengembalian</button>
-        </div>
-      </form>
+    <div className="page-stack">
+      <SuccessToast message={notification} onClose={() => setNotification("")} />
+      <div className="panel">
+        <SectionTitle title="Pengembalian Barang" subtitle="Catat kondisi dan jumlah barang yang kembali." />
+        {message ? <div className={`notice-panel ${message.includes("gagal") ? "error-notice" : ""}`}>{message}</div> : null}
+        <form className="form-grid" onSubmit={saveReturn}>
+          <label className="span-2">Pilih data peminjaman<select required value={form.loanId} onChange={(event) => updateReturnForm("loanId", event.target.value)}>{activeLoans.map((loan) => <option key={loan.id} value={loan.id}>{loan.borrower} - {loan.item}</option>)}</select></label>
+          <label>Kondisi saat kembali<select value={form.returnCondition} onChange={(event) => updateReturnForm("returnCondition", event.target.value)}><option>Baik</option><option>Rusak Ringan</option><option>Rusak Berat</option></select></label>
+          <label>Jumlah dikembalikan<input required type="number" min="1" max={selectedLoan?.qty ?? undefined} value={form.returnedQuantity} onChange={(event) => updateReturnForm("returnedQuantity", event.target.value)} /></label>
+          <label className="span-2">Keterangan<textarea value={form.notes} onChange={(event) => updateReturnForm("notes", event.target.value)} placeholder="Catatan pengembalian" /></label>
+          <div className="form-actions span-2">
+            <button type="button" className="secondary-action" onClick={loadActiveLoans}>Refresh</button>
+            <button type="submit" className="primary-action" disabled={!form.loanId}>Simpan Pengembalian</button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }
@@ -1209,7 +1266,7 @@ function ReportsPage() {
 
 function ActivityTable({ data }) {
   const [search, setSearch] = useState("");
-  const [logs, setLogs] = useState(data?.length ? data : activities);
+  const [logs, setLogs] = useState(data ?? []);
   const [message, setMessage] = useState("");
 
   const loadLogs = async () => {
@@ -1273,7 +1330,7 @@ function ActivityTable({ data }) {
   );
 }
 
-function DataPanel({ title, subtitle, action, headers, rows, records, noActions = false, extraAction, onCreateRow, onUpdateRow, onDeleteRow }) {
+function DataPanel({ title, subtitle, action, headers, rows, records, formHeaders, noActions = false, extraAction, onCreateRow, onUpdateRow, onDeleteRow }) {
   const [search, setSearch] = useState("");
   const [localRows, setLocalRows] = useState(rows);
   const [localRecords, setLocalRecords] = useState(records ?? rows.map((row, index) => ({ id: index, row })));
@@ -1288,6 +1345,7 @@ function DataPanel({ title, subtitle, action, headers, rows, records, noActions 
     return "";
   };
   const dataHeaders = noActions ? headers : headers.filter((header) => header !== "Aksi");
+  const editableHeaders = formHeaders ?? dataHeaders;
   const filtered = localRows
     .map((row, index) => ({ row, index }))
     .filter(({ row }) => row.map(textFromCell).join(" ").toLowerCase().includes(search.toLowerCase()));
@@ -1301,14 +1359,21 @@ function DataPanel({ title, subtitle, action, headers, rows, records, noActions 
     setDetailState(null);
     setReturnState(null);
     setMessage("");
-    setFormState({ mode: "create", index: null, values: dataHeaders.map(() => "") });
+    setFormState({ mode: "create", index: null, values: editableHeaders.map(() => "") });
   };
 
   const openEdit = (row, index) => {
     setDetailState(null);
     setReturnState(null);
     setMessage("");
-    setFormState({ mode: "edit", index, values: dataHeaders.map((_, cellIndex) => textFromCell(row[cellIndex])) });
+    setFormState({
+      mode: "edit",
+      index,
+      values: editableHeaders.map((header) => {
+        const cellIndex = dataHeaders.indexOf(header);
+        return cellIndex >= 0 ? textFromCell(row[cellIndex]) : "";
+      }),
+    });
   };
 
   const openDetail = (row) => {
@@ -1367,7 +1432,7 @@ function DataPanel({ title, subtitle, action, headers, rows, records, noActions 
           ? current.map((row, index) => (index === formState.index ? nextRow : row))
           : [nextRow, ...current]
       ));
-      setMessage((formState.mode === "create" && onCreateRow) || (formState.mode === "edit" && onUpdateRow) ? `${title} berhasil disimpan ke database.` : `${title} berubah di layar. Untuk produksi, halaman ini perlu disambungkan ke endpoint database khusus seperti Data Barang.`);
+      setMessage((formState.mode === "create" && onCreateRow) || (formState.mode === "edit" && onUpdateRow) ? `${title} berhasil disimpan.` : `${title} berhasil diperbarui di layar.`);
       setFormState(null);
     } catch (error) {
       setMessage(error.message);
@@ -1396,7 +1461,7 @@ function DataPanel({ title, subtitle, action, headers, rows, records, noActions 
       if (onDeleteRow) await onDeleteRow(original);
       setLocalRows((current) => current.filter((_, rowIndex) => rowIndex !== index));
       setLocalRecords((current) => current.filter((_, rowIndex) => rowIndex !== index));
-      setMessage(`${title} berhasil dihapus dari database.`);
+      setMessage(`${title} berhasil dihapus.`);
       setFormState(null);
       setDetailState(null);
       setReturnState(null);
@@ -1432,7 +1497,7 @@ function DataPanel({ title, subtitle, action, headers, rows, records, noActions 
           <div className="span-2">
             <SectionTitle title={formState.mode === "edit" ? `Edit ${title}` : action} subtitle="Ubah data lalu klik simpan." />
           </div>
-          {dataHeaders.map((header, index) => (
+          {editableHeaders.map((header, index) => (
             <label key={header}>
               {header}
               <input required={index === 0} value={formState.values[index]} onChange={(event) => updateFormValue(index, event.target.value)} placeholder={header} />
@@ -1494,7 +1559,7 @@ function MaintenancePage() {
   const today = new Date().toISOString().slice(0, 10);
   const [search, setSearch] = useState("");
   const [records, setRecords] = useState([]);
-  const [itemOptions, setItemOptions] = useState(items);
+  const [itemOptions, setItemOptions] = useState([]);
   const [message, setMessage] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editingRecord, setEditingRecord] = useState(null);
@@ -1523,10 +1588,12 @@ function MaintenancePage() {
       const response = await fetch("/api/items");
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Data barang gagal dimuat.");
-      setItemOptions(result.data);
-      if (result.data[0]) setForm((current) => ({ ...current, itemId: current.itemId || result.data[0].id }));
+      const list = result.data && result.data.length > 0 ? result.data : items;
+      setItemOptions(list);
+      if (list[0]) setForm((current) => ({ ...current, itemId: current.itemId || list[0].id || list[0].code }));
     } catch (error) {
-      setMessage(error.message);
+      setItemOptions(items);
+      if (items[0]) setForm((current) => ({ ...current, itemId: current.itemId || items[0].code }));
     }
   };
 
@@ -1541,7 +1608,9 @@ function MaintenancePage() {
     setMessage("");
     setDetailRecord(null);
     setEditingRecord(null);
-    setForm({ itemId: itemOptions[0]?.id ?? "", scheduleDate: today, conditionBefore: "Rusak Ringan", status: "Terjadwal", notes: "" });
+    loadMaintenanceItems();
+    const defaultId = itemOptions[0]?.id || itemOptions[0]?.code || "";
+    setForm({ itemId: defaultId, scheduleDate: today, conditionBefore: "Rusak Ringan", status: "Terjadwal", notes: "" });
     setShowForm(true);
   };
 
@@ -1619,7 +1688,17 @@ function MaintenancePage() {
           <div className="span-2">
             <SectionTitle title={editingRecord ? "Edit Perawatan" : "Tambah Perawatan"} subtitle="Pilih barang dan jadwal perawatan." />
           </div>
-          <label className="span-2">Barang<select required value={form.itemId} onChange={(event) => updateMaintenanceForm("itemId", event.target.value)}>{itemOptions.map((item) => <option key={item.id} value={item.id}>{item.code} - {item.name}</option>)}</select></label>
+          <label className="span-2">
+            Barang
+            <select required value={form.itemId} onChange={(event) => updateMaintenanceForm("itemId", event.target.value)}>
+              <option value="">-- Pilih Barang --</option>
+              {itemOptions.map((item) => (
+                <option key={item.id || item.code} value={item.id || item.code}>
+                  {item.code} - {item.name} {item.room ? `(${item.room})` : ""} | Kondisi: {item.condition}
+                </option>
+              ))}
+            </select>
+          </label>
           <label>Kondisi sebelum perawatan<select value={form.conditionBefore} onChange={(event) => updateMaintenanceForm("conditionBefore", event.target.value)}><option>Baik</option><option>Rusak Ringan</option><option>Rusak Berat</option></select></label>
           <label>Jadwal<IndonesianDatePicker label="Jadwal perawatan" value={form.scheduleDate} onChange={(value) => updateMaintenanceForm("scheduleDate", value)} /></label>
           <label>Status<select value={form.status} onChange={(event) => updateMaintenanceForm("status", event.target.value)}><option>Terjadwal</option><option>Proses</option><option>Selesai</option></select></label>
@@ -1796,9 +1875,9 @@ export default function HomePage() {
     <main className="app-shell">
       <aside className={`sidebar ${mobileOpen ? "open" : ""}`}>
         <div className="brand">
-          <div className="brand-mark"><img src="/logo-ya-bakii.png" alt="Logo MI Ya Bakii Kuripan Kidul" /></div>
+          <div className="brand-mark"><img src="/logo-ya-bakii.png" alt="Logo SD N 02 Tegalpingen" /></div>
           <div>
-            <strong>Inventaris Lab</strong>
+            <strong>Inventaris Barang</strong>
             <span>{settings.schoolName}</span>
           </div>
         </div>

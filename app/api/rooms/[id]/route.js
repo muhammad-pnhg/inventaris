@@ -2,11 +2,15 @@ import { fail, ok } from "../../../../lib/api-response";
 import { writeActivityLog } from "../../../../lib/activity-log";
 import { getSupabaseAdmin } from "../../../../lib/supabase-admin";
 
+function totalRoomItems(row) {
+  return row.items?.reduce((total, item) => total + Number(item.quantity ?? 0), 0) ?? 0;
+}
+
 function toRoom(row) {
   return {
     id: row.id,
     name: row.name,
-    total: row.items?.[0]?.count ?? 0,
+    total: totalRoomItems(row),
     pic: row.person_in_charge,
   };
 }
@@ -25,7 +29,7 @@ export async function PATCH(request, { params }) {
         updated_at: new Date().toISOString(),
       })
       .eq("id", id)
-      .select("id, name, person_in_charge, items(count)")
+      .select("id, name, person_in_charge, items(quantity)")
       .maybeSingle();
 
     if (error) throw error;

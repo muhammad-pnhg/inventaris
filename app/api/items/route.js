@@ -19,7 +19,8 @@ function toItem(row) {
 
 async function resolveRelationIds(supabase, body) {
   let categoryId = body.categoryId;
-  let roomId = body.roomId;
+  let roomId = body.roomId ?? null;
+  const roomName = body.room && body.room !== "-" ? body.room : "";
 
   if (!categoryId && body.category) {
     const { data, error } = await supabase.from("categories").select("id").eq("name", body.category).single();
@@ -27,9 +28,10 @@ async function resolveRelationIds(supabase, body) {
     categoryId = data.id;
   }
 
-  if (!roomId && body.room) {
-    const { data, error } = await supabase.from("rooms").select("id").eq("name", body.room).single();
+  if (!roomId && roomName) {
+    const { data, error } = await supabase.from("rooms").select("id").eq("name", roomName).maybeSingle();
     if (error) throw error;
+    if (!data) throw new Error(`Ruangan "${roomName}" tidak ditemukan.`);
     roomId = data.id;
   }
 
