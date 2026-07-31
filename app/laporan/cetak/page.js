@@ -27,7 +27,7 @@ export default async function PrintReportPage({ searchParams }) {
           <div className="report-heading">
             <img src="/logo-ya-bakii.png" alt={`Logo ${settings.schoolName}`} />
             <div>
-              <p>Kementerian Agama Republik Indonesia</p>
+              <p>KEMENTERIAN PENDIDIKAN REPUBLIK INDONESIA</p>
               <h1>{settings.schoolName}</h1>
               <h2>{settings.appName}</h2>
               <span>{settings.schoolAddress || "Tegalpingen, Kecamatan Pengadegan, Kabupaten Purbalingga"}</span>
